@@ -29,6 +29,14 @@ Also needed:
   different days and with different pens, so detector numbers are not about one sheet.
 - **A stronger detector still**, trained on several writers, as the bar to beat.
 
+## 1b. Taken from other tools, not done yet
+
+From the font-based browser tools in [RELATED_TOOLS.md](RELATED_TOOLS.md): a highlighter (`==text==`),
+hand-drawn checkboxes (`- [ ]`), quote bars, dot and legal-pad paper. From noted: low-frequency
+warps of lean and height inside a word (judge them with the blind test before adopting). From
+DiffusionPen: a metric-learning style encoder for `ductus style`, which needs a GPU and more of the
+writer's pages.
+
 ## 2. GPU timings and half precision
 
 CUDA and MPS are used when present but have not been timed. To do: time a page on a common GPU,

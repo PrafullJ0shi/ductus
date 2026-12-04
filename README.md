@@ -107,6 +107,11 @@ and less readable (round 1 in the benchmark).
 - **Word bank.** Words that passed the read-back are kept and reused in later runs, so repeated
   vocabulary is fast. On by default in the CLI, off in the Python API; `--no-bank` turns it off.
 - **Pens, ink and paper.** Six pens, three tips, a measured ink model; white, ruled or grid paper.
+  On ruled paper the writing sits on the printed rules (`--snap`, [guide](docs/GUIDE.md#writing-on-the-rules)).
+- **Vector PDF and a page check.** `--vector-pdf` writes the page as outlines and ruled lines (a tenth
+  of the raster PDF); `ductus check page.png --source notes.txt` reads the finished page back with OCR.
+  Both come from reading [noted](https://github.com/valleysonata/noted); see
+  [docs/RELATED_TOOLS.md](docs/RELATED_TOOLS.md).
 - **Phone photos.** `--photo a4` (loose sheet on a desk) or `--photo notebook` (spiral grid pad).
 - **Your own hand.** `ductus style` measures size, spacing, slant and habits from photos of
   your pages; `ductus charset` traces your capitals, digits and symbols from a photo of a
@@ -185,6 +190,8 @@ markup (`Term :: meaning`, `{a/b}`, `[v]` and more) is in [docs/CLI.md#markup](d
 | `--ink-model` | **`realism`**, `pens`, `flat` | how ink is drawn; see [docs/INK.md](docs/INK.md) |
 | `--paper` | **`white`**, `ruled`, `grid` | grid is the default with `--photo notebook` |
 | `--photo` | `a4`, `notebook` | phone photo of the page; `--photo` alone means `a4` |
+| `--snap` | **`auto`**, `on`, `off` | write on the printed rules: `auto` = ruled paper only, `on` = grid too |
+| `--vector-pdf` | off | also write `OUT.vector.pdf` (outlines and ruled lines; not with `--photo`) |
 | `--border` | **`none`**, `box`, `box-margin`, `margin` | hand-ruled box and/or margin line; `--border-inset`, `--border-header` adjust it |
 | `--humanize` | `0` to `1`, **`0.5`** | rate of the human-error pass; ignored for `--look neat` |
 | `--corrections` | rate | share of words written wrong, struck out and rewritten |

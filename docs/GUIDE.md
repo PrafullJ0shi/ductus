@@ -306,8 +306,22 @@ Numbers for each pen are in [PENS.md](PENS.md) and the ink method in [INK.md](IN
 
 ![The same notes on white, ruled and grid paper](assets/guide/paper.jpg)
 
-`--paper white` (default), `ruled` or `grid`. Grid is the default with `--photo notebook`. The
-writing follows its own baseline, not the printed lines.
+`--paper white` (default), `ruled` or `grid`. Grid is the default with `--photo notebook`.
+
+### Writing on the rules
+
+On ruled paper the writing now sits on the printed rules (`--snap auto`, the default for `ruled`).
+Each text line takes the next rule; a blank line in the text skips one; the baseline sits about
+0.11 x-heights above the rule, with some spread that grows with `--look messy`; the line's drift
+is cut to 30% because a rule pulls the hand straight; and the x-height is capped at 2.56 mm so
+ascenders and descenders fit in the 8 mm rule pitch (give `--size` to override). On grid paper
+`--snap on` puts a line on every second grid line (10 mm, about the usual line pitch). `--snap off`
+gives the 1.0.0 layout, in which the writing ignores the printed lines.
+
+Measured on one page (84 words, same seed): the median distance from a word's baseline to the
+nearest rule fell from 1.66 mm to 0.37 mm on ruled paper and from 1.72 mm to 0.49 mm on grid paper
+([RELATED_TOOLS.md](RELATED_TOOLS.md#measured-in-this-branch)). This changes the page, not the
+strokes, so it does not change the blind-test numbers.
 
 ## 11. Borders and margin lines
 
@@ -380,7 +394,12 @@ hand or one you have permission to use. More in [STYLE_GUIDE.md](STYLE_GUIDE.md)
 | (default) | `OUT.pdf` with every page; `--no-pdf` skips it |
 | `--svg` | `OUT.svg`: traced outlines for words, strokes for marks |
 | `--animate` | `OUT.anim.svg`: the page writes itself word by word |
+| `--vector-pdf` | `OUT.vector.pdf`: the finished page traced into filled outlines (even-odd, so `a`, `e`, `o` keep their holes) and the paper rules as real lines. About a tenth of the raster PDF (0.57 MB against 5.4 MB on one ruled page) and sharp at any zoom, but one flat ink strength: the striations, skips and blobs of the ink model are lost (ink-mask overlap with the picture 0.79). Not with `--photo` |
+| `--title`, `--author`, `--reproducible-pdf` | PDF metadata; producer `ductus`, real creation time unless `--reproducible-pdf` |
 | `-q` | nothing extra; hides progress messages |
+
+Read a finished page back with `ductus check OUT.png --source notes.txt --mode notes`: it OCRs
+every word of the picture and exits 1 above `--max-cer` ([CLI.md](CLI.md#ductus-check)).
 
 ## 15. GPU, threads and environment variables
 

@@ -30,6 +30,9 @@ The table follows `src/ductus/cli.py`. If you change one, change the other.
 | `--text TEXT` | | inline text instead of a file (wins over `INPUT`) |
 | `-o`, `--out PATH` | `page` | output path without extension; writes `PATH.png` (or `PATH-1.png`, ... for several pages) and `PATH.pdf` |
 | `--no-pdf` | off | skip the PDF |
+| `--vector-pdf` | off | also write `PATH.vector.pdf`: ink as closed outlines, paper rules as lines; about a tenth of the size; not with `--photo` ([GUIDE](GUIDE.md#14-output-files)) |
+| `--title TEXT`, `--author TEXT` | `Handwritten notes`, empty | PDF metadata; the producer is always `ductus` and the creation time is real |
+| `--reproducible-pdf` | off | fixed creation time and ids, so the same page gives the same PDF bytes |
 | `--svg` | off | also write a vector SVG |
 | `--animate` | off | also write an SVG that draws itself (`PATH.anim.svg`) |
 | `-q`, `--quiet` | off | no progress messages on stderr |
@@ -46,6 +49,7 @@ The table follows `src/ductus/cli.py`. If you change one, change the other.
 | `--photo [a4\|notebook]` | off | phone photo of the page. `a4` (used when the flag has no value): one loose white sheet on a desk, slight corner lift, contact shadow. `notebook`: spiral-bound grid pad, pages below, curl at the binding. Both use the same calibrated camera model |
 | `--corrections RATE` | by look | share of words written wrong, struck out and rewritten (`messy` 0.03, others 0) |
 | `--humanize RATE` | `0.5` | rate of the human-error pass on the laid-out page (drift of size, baseline and slant, retouched letters); `0` turns it off; ignored for `--look neat` |
+| `--snap` | `auto` | write on the printed rules: `auto` = on for `ruled` paper only, `on` = also `grid` (every second grid line), `off` = 1.0.0 layout. On ruled paper the x-height is capped at 0.32 of the rule pitch (2.56 mm) unless `--size` is given ([GUIDE](GUIDE.md#writing-on-the-rules)) |
 | `--border` | `none` | `none`, `box`, `box-margin` or `margin`: a hand-ruled box and/or a left margin line like a project file, drawn in the pen's ink. The text stays inside (see [PAGES.md](PAGES.md)), so a page may hold fewer words and the text may need more pages |
 | `--border-inset MM` | `12` | distance of the box from the paper edge, nominal; each side is a little different on every page |
 | `--border-header MM` | `0` | also rule a line this far from the top edge, under a heading area (`0` = none; never closer than the box inset plus 10 mm) |
@@ -149,6 +153,19 @@ ductus style photo1.jpg photo2.jpg ... -o styles/my-hand [--name my-hand]
 Writes `styles/my-hand/profile.json`, reference line crops in `refs/` and cleaned page ink maps
 in `debug/`. Use the folder as `--style styles/my-hand --look profile`. See
 [STYLE_GUIDE.md](STYLE_GUIDE.md) and [HABITS.md](HABITS.md).
+
+## `ductus check`
+
+```
+ductus check page.png --source notes.txt [--mode notes] [--max-cer 0.25] [--ocr base|small] [--show]
+```
+
+Reads a finished page back: finds the text lines, cuts each into words at gaps wider than 0.75
+x-heights, reads every word with TrOCR and compares the text with the source. Prints one JSON line
+(`passed`, `cer_norm`, `cer_raw`, lines and words found against words expected) and exits 1 when the
+normalised CER is above `--max-cer`. `--show` also prints what was read. It works on `OUT.png`,
+and on a rendered vector PDF or a phone photo with some loss. See
+[RELATED_TOOLS.md](RELATED_TOOLS.md#measured-in-this-branch) for what it measured and its limits.
 
 ## `ductus charset`
 

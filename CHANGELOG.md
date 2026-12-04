@@ -2,6 +2,23 @@
 
 All notable changes are listed here. Versions follow semantic versioning.
 
+## Unreleased
+
+Not a blind-test release: the detector numbers in [BLIND_TEST.md](docs/BLIND_TEST.md) are unchanged
+and were not re-run. Ideas from reading [noted](https://github.com/valleysonata/noted) (MIT) and other
+tools ([RELATED_TOOLS.md](docs/RELATED_TOOLS.md)); no code was copied.
+
+- `--snap`: writing sits on the printed rules of ruled paper (opt-in on grid). Median baseline distance
+  to the rule on one 84-word page: 1.66 mm to 0.37 mm (ruled), 1.72 mm to 0.49 mm (grid).
+  `scripts/snap_metric.py` measures it.
+- `--vector-pdf`: ink as closed outlines and paper rules as lines. 0.57 MB against 5.4 MB on one page;
+  ink-mask overlap with the picture 0.79. `scripts/vector_compare.py` measures it.
+- `ductus check`: reads a finished page back with OCR and compares it with the source text.
+- PDF metadata: producer `ductus`, `--title`, `--author`, `--reproducible-pdf`.
+- Fix: `Reader.read` crashed with a list of `None` token limits when the batch had more than one crop
+  (it had been worked around in `profile.py`).
+- Tests: `tests/test_noted_ideas.py` (10 tests).
+
 ## 1.0.0 - 2026-11-27
 
 First stable release. Benchmark: normalised CER 0.038 (raw 0.108) on the 4 main test lines.
