@@ -203,10 +203,18 @@ def compose(ink: np.ndarray, ink_hex: str, pressure: float, rng, paper: np.ndarr
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def save_pdf(pngs: list[str], path: str):
+def save_pdf(pngs: list[str], path: str, title: str = "Handwritten notes", author: str = "",
+             reproducible: bool = False):
+    """Raster PDF: each page picture on an A4 sheet. The metadata says what made it (producer
+    "ductus"), with the real creation time; `reproducible=True` fixes the time and ids so the same
+    pages give the same bytes (used by the tests)."""
     from reportlab.lib.pagesizes import A4 as RA4
     from reportlab.pdfgen import canvas
-    c = canvas.Canvas(path, pagesize=RA4)
+    c = canvas.Canvas(path, pagesize=RA4, invariant=1 if reproducible else 0)
+    c.setTitle(title)
+    c.setAuthor(author)
+    c.setProducer("ductus")
+    c.setCreator("ductus")
     for p in pngs:
         c.drawImage(p, 0, 0, width=RA4[0], height=RA4[1])
         c.showPage()
