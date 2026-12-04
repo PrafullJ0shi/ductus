@@ -2,11 +2,13 @@
 
 All notable changes are listed here. Versions follow semantic versioning.
 
-## Unreleased
+## 2.0.0 - 2026-12-04
 
 Not a blind-test release: the detector numbers in [BLIND_TEST.md](docs/BLIND_TEST.md) are unchanged
-and were not re-run. Ideas from reading [noted](https://github.com/valleysonata/noted) (MIT) and other
-tools ([RELATED_TOOLS.md](docs/RELATED_TOOLS.md)); no code was copied.
+and were not re-run (logistic 91.3%, small CNN 69.9%, ResNet-18 98.5%). Ideas from reading
+[noted](https://github.com/valleysonata/noted) (MIT) and other tools
+([RELATED_TOOLS.md](docs/RELATED_TOOLS.md)); no code was copied. The measurements below are from
+one page each and are indications, not a benchmark.
 
 - `--snap`: writing sits on the printed rules of ruled paper (opt-in on grid). Median baseline distance
   to the rule on one 84-word page: 1.66 mm to 0.37 mm (ruled), 1.72 mm to 0.49 mm (grid).
@@ -17,7 +19,7 @@ tools ([RELATED_TOOLS.md](docs/RELATED_TOOLS.md)); no code was copied.
 - PDF metadata: producer `ductus`, `--title`, `--author`, `--reproducible-pdf`.
 - Fix: `Reader.read` crashed with a list of `None` token limits when the batch had more than one crop
   (it had been worked around in `profile.py`).
-- Tests: `tests/test_noted_ideas.py` (10 tests).
+- Tests: `tests/test_noted_ideas.py` (11 tests).
 
 ## 1.0.0 - 2026-11-27
 

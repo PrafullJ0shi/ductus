@@ -28,7 +28,11 @@ demos such as [greydanus/scribe](https://github.com/greydanus/scribe).
 
 ## Status
 
-Version 1.0.0. Small tests, honest numbers. What is true today:
+Version 2.0.0. Small tests, honest numbers. What is true today:
+
+- On ruled paper the writing sits on the printed rules (`--snap`). A vector PDF (`--vector-pdf`)
+  and a finished-page OCR check (`ductus check`) were added. The measured numbers for these are
+  from one page each and are indications ([docs/RELATED_TOOLS.md](docs/RELATED_TOOLS.md)).
 
 - It reads well. On the 7-line test in [docs/BENCHMARK.md](docs/BENCHMARK.md) the normalised
   character error rate on the 4 main lines is 0.038 (raw 0.108), ahead of the 2018 RNNs
