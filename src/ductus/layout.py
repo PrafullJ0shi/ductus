@@ -202,7 +202,11 @@ class SupBox(Box):
 
 
 class Layouter:
-    def __init__(self, words, word_deco, look: Look, seed: int = 0, page_size=A4, border=None):
+    def __init__(self, words, word_deco, look: Look, seed: int = 0, page_size=A4, border=None, ruling=None):
+        # ruling = (first_rule_px, pitch_px, rules_per_line) of printed paper lines to write on, or None.
+        # With it, every baseline sits just above a printed rule (see snap_to_rules below).
+        self.ruling = ruling
+        self._rk = -1                  # index of the printed rule the current line sits on
         self.border = border           # border.BorderSpec or None: keeps the text inside a ruled border/margin
         self.right_cap = None          # hard right limit for ink when there is a border
         self.walk_cap = None           # largest sideways wander of the left edge when there is a border
@@ -275,25 +279,56 @@ class Layouter:
         return out
 
     # -- page flow --------------------------------------------------------------------
+    def rule_y(self, k: int) -> float:
+        """Page y of printed rule k (rules are `rules_per_line` apart, so k counts text lines)."""
+        first, pitch, per = self.ruling
+        return first + k * per * pitch
+
+    def snap_to_rules(self, y: float, force_next: bool = False) -> float:
+        """Baseline for a line that should sit on a printed rule: the nearest rule at or below `y`
+        (never the rule above the one the previous line used), lifted a little the way a pen sits
+        on the line, not in it. People write on ruled paper with their own offset and some
+        sloppiness, so the lift is 0.05 to 0.2 x-heights and grows with `mess`."""
+        first, pitch, per = self.ruling
+        step = per * pitch
+        k = int(round((y - first) / step))
+        k = max(k, 0)
+        if force_next or k <= self._rk:
+            k = max(k, self._rk + 1)
+        self._rk = k
+        lift = self.xh * float(np.clip(self.rng.normal(0.11, 0.03 + 0.04 * self.look.mess), 0.0, 0.3))
+        return self.rule_y(k) - lift
+
     def start(self):
         lm, tm, rm, bm = (v * MM for v in self.look.margin_mm)
         self.left, self.right, self.top, self.bottom = lm, self.W - rm, tm, self.H - bm
         self.y = self.top + self.xh * 1.6
+        self._rk = -1
         self.margin_walk = 0.0
         if self.border is not None:
             self.border.apply(self)
+        if self.ruling:
+            self.y = self.snap_to_rules(self.y)
 
     def new_line(self, extra=0.0):
         m = self.look.mess
         squash = 1 - self.look.tighten * self.progress() ** 3
-        self.y += self.xh * (self.look.pitch * squash * (1 + self.rng.normal(0, 0.03 + 0.06 * m))) + extra
+        if self.ruling:
+            self.y = self.snap_to_rules(self.y + self.xh * 0.4, force_next=True)
+        else:
+            self.y += self.xh * (self.look.pitch * squash * (1 + self.rng.normal(0, 0.03 + 0.06 * m))) + extra
         if self.y > self.bottom:
             self.pages.append(Page())
             self.y = self.top + self.xh * 1.6
+            self._rk = -1
+            if self.ruling:
+                self.y = self.snap_to_rules(self.y)
 
     def line_params(self):
         m = self.look.mess
         self.line_angle = -(self.look.slope_deg + self.slope_offset + self.rng.normal(0, 0.25 + 0.6 * m))  # degrees, ccw positive
+        if self.ruling:
+            self.line_angle *= 0.3      # a printed rule pulls the hand straight; 30% of the free-hand drift is left
         self.margin_walk = 0.85 * self.margin_walk + self.rng.normal(0, 3 + 10 * m)
         if self.walk_cap is not None:
             self.margin_walk = float(np.clip(self.margin_walk, -self.walk_cap, self.walk_cap))
@@ -350,7 +385,10 @@ class Layouter:
         eq_x = None
         for b in blocks:
             if b.kind == "gap":
-                self.y += self.xh * self.look.pitch * 0.45
+                if self.ruling:
+                    self._rk += 1       # an empty rule between blocks
+                else:
+                    self.y += self.xh * self.look.pitch * 0.45
                 eq_x = None
                 continue
             if not first:
@@ -360,14 +398,16 @@ class Layouter:
                 k = 1.45 if b.kind == "heading" else 1.2
                 bx = self.boxes(b.tokens, k)
                 if b.kind == "heading":
-                    self.y += self.xh * 0.8
+                    if not self.ruling:
+                        self.y += self.xh * 0.8
                 x_end, y = self.flow([HBox(self, bx, k)], indent=self.xh * (0.5 if b.kind == "heading" else 0))
                 start = self.left + self.margin_walk + (self.xh * 0.5 if b.kind == "heading" else 0)
                 if b.kind == "heading":
                     self.marks_out(self.mk.underline(start, x_end - self.gap(), y + self.xh * 0.25))
                 else:
                     self.marks_out(self.mk.underline(start, x_end - self.gap(), y))
-                self.y += self.xh * 0.6
+                if not self.ruling:
+                    self.y += self.xh * 0.6
                 eq_x = None
             elif b.kind == "rule":
                 if self.rng.random() < self.look.session:

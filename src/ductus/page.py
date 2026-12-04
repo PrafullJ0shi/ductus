@@ -86,6 +86,7 @@ class Options:
     ink_model: str = "realism"       # realism (default) | pens | flat
     humanize: float = 0.5            # rate of the realism.human_errors pass on the laid-out page (0 = off)
     size: float | None = None        # x-height mm
+    snap: str = "auto"               # write on the printed rules: auto (ruled paper only) | on (ruled and grid) | off
     border: str = "none"            # none | box | box-margin | margin (hand-ruled border and margin line, see border.py)
     border_inset: float = 12.0       # distance of the box from the paper edge, mm
     border_header: float = 0.0       # mm from the top edge for a line under the heading area (0 = none)
@@ -103,6 +104,8 @@ class Result:
     words: list = field(default_factory=list)
     look: Look | None = None
     stats: dict = field(default_factory=dict)
+    papers: list = field(default_factory=list)      # paper arrays the pages were inked on (empty with --photo)
+    paper_kind: str = "white"
 
 
 class Writer:
@@ -206,6 +209,10 @@ class Writer:
             look.pen = o.weight
         if o.size:
             look.xh_mm = o.size
+        elif _ruling(o):
+            # one text line per printed rule needs ascenders and descenders to fit in the rule pitch
+            pitch_mm = _ruling(o)[1] * _ruling(o)[2] / MM
+            look.xh_mm = min(look.xh_mm, round(0.32 * pitch_mm, 2))
         rng = random.Random(o.seed)
         if prof and o.look != "neat":
             from . import habits as H
@@ -256,7 +263,7 @@ class Writer:
         deco = [w.deco for w in word_objs]
         from . import border as B
         bspec = B.parse(o.border, o.border_inset, o.border_header)
-        L = Layouter(words, deco, look, seed=o.seed, border=bspec)
+        L = Layouter(words, deco, look, seed=o.seed, border=bspec, ruling=_ruling(o))
         pages = L.layout(blocks)
         from .render import ink_coverage, compose
         from .paper import make_paper, phone_photo
@@ -268,9 +275,11 @@ class Writer:
         from .render import compose_physical, SS
         nib = nib_kernel(sw * SS, pen)
         out = []
+        papers = []
         nrng = np.random.default_rng(o.seed)
         for pi, pg in enumerate(pages):
             paper = make_paper(_paper(o), seed=o.seed + pi)
+            papers.append(paper)
             if o.humanize and o.look != "neat":
                 from .humanize_bridge import humanize_page
                 humanize_page(pg, words, L, o.humanize, o.seed + pi)
@@ -301,7 +310,7 @@ class Writer:
                      pen_px=round(sw, 2), max_cer=max_cer)
         look.ink = pen.ink
         stats["pen"] = pen.name
-        return Result(out, pages, words, look, stats)
+        return Result(out, pages, words, look, stats, [] if o.photo else papers, _paper(o))
 
 
 def _match_reference(look: Look, refs, prof) -> None:
@@ -489,6 +498,16 @@ def _paper(o: "Options") -> str:
     if o.paper:
         return o.paper
     return "grid" if o.photo and _surface(o.photo) == "notebook" else "white"
+
+
+def _ruling(o: "Options"):
+    """Printed rules the writing should sit on: ruled paper by default (snap=auto), grid paper only
+    when asked (snap=on), never on white paper or with snap=off."""
+    from .paper import ruling
+    kind = _paper(o)
+    if o.snap == "off" or (o.snap == "auto" and kind != "ruled"):
+        return None
+    return ruling(kind)
 
 
 def _max_cer(o: "Options", prof: dict) -> float:

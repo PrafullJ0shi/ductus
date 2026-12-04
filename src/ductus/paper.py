@@ -7,6 +7,17 @@ import numpy as np
 from .layout import A4, MM
 
 
+def ruling(kind: str, size=A4):
+    """(first_rule_px, pitch_px, rules_per_text_line) of the printed lines on a paper type, as drawn
+    by make_paper, or None for paper without horizontal rules. A ruled page has one text line per
+    rule (8 mm); a grid page has one per two grid lines (10 mm), which is about the natural line pitch."""
+    if kind == "ruled":
+        return (34 * MM + 1.0, 8 * MM, 1)       # the rule is 2 px thick from round(y): its centre is 1 px lower
+    if kind == "grid":
+        return (2.5 * MM + 0.5, 5 * MM, 2)
+    return None
+
+
 def make_paper(kind: str = "white", size=A4, seed: int = 0) -> np.ndarray:
     W, H = size
     rng = np.random.default_rng(seed)
