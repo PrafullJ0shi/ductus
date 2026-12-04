@@ -24,7 +24,7 @@ def cmd_write(a):
                 seed=a.seed, steps=a.steps, verify=not a.no_verify, max_cer=a.max_cer, cache=not a.no_cache, plain="" if a.allow_loops else "abcdefghijklmnopqrstuvwxyz", legibility=a.legibility, engine=a.engine, rnn_style=a.rnn_style, rnn_bias=a.rnn_bias, glyphs=a.glyphs,
                 corrections=a.corrections, pen=a.pen, tip=a.tip, weight=a.weight,
                 flat_ink=a.flat_ink, ink_model=a.ink_model, humanize=a.humanize, size=a.size,
-                border=a.border, border_inset=a.border_inset, border_header=a.border_header,
+                snap=a.snap, border=a.border, border_inset=a.border_inset, border_header=a.border_header,
                 ocr=a.ocr, fast=a.fast, budget=a.budget, bank=not a.no_bank,
                 log=(lambda *x: None) if a.quiet else (lambda *x: print(*x, file=sys.stderr)))
     w = Writer(steps=a.steps, verify=not a.no_verify)
@@ -37,7 +37,14 @@ def cmd_write(a):
         cv2.imwrite(p, img[..., ::-1], [cv2.IMWRITE_PNG_COMPRESSION, 6])
         pngs.append(p)
     if not a.no_pdf:
-        save_pdf(pngs, f"{out}.pdf")
+        save_pdf(pngs, f"{out}.pdf", a.title, a.author, a.reproducible_pdf)
+    if a.vector_pdf:
+        if not r.papers:
+            sys.exit("ductus: --vector-pdf does not work with --photo (the photo look is a picture, not ink on paper)")
+        from .vectorize import save_vector_pdf
+        info = save_vector_pdf(r.pages, r.papers, r.paper_kind, r.look.ink, f"{out}.vector.pdf", a.title, a.author,
+                               a.reproducible_pdf)
+        r.stats["vector_pdf"] = info
     if a.svg or a.animate:
         for i, pg in enumerate(r.layouts):
             sfx = "" if len(r.layouts) == 1 else f"-{i + 1}"
@@ -47,6 +54,21 @@ def cmd_write(a):
             if a.animate:
                 save_svg(pg, r.words, f"{out}{sfx}.anim.svg", r.look.ink, pen, animate=True)
     print(json.dumps({"files": pngs, **r.stats}))
+
+
+def cmd_check(a):
+    import cv2
+    from .check import check_page
+    img = cv2.imread(a.page, cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        sys.exit(f"ductus: cannot read {a.page}")
+    text = Path(a.source).read_text(encoding="utf-8")
+    r = check_page(img, text, a.mode, small=a.ocr == "small")
+    ok = r["cer_norm"] <= a.max_cer
+    print(json.dumps({"page": a.page, "max_cer": a.max_cer, "passed": ok, **{k: v for k, v in r.items() if k != "read"}}))
+    if a.show:
+        print(r["read"])
+    sys.exit(0 if ok else 1)
 
 
 def cmd_charset(a):
@@ -129,6 +151,14 @@ def main(argv=None):
     w.add_argument("--allow-loops", action="store_true",
                    help="keep looped f, r and ascenders (default re-writes them in the plain form)")
     w.add_argument("--no-cache", action="store_true", help="always generate words afresh (default reuses ~/.cache/ductus)")
+    w.add_argument("--snap", default="auto", choices=["auto", "on", "off"],
+                   help="write on the printed rules: auto (ruled paper only), on (ruled and grid), off")
+    w.add_argument("--vector-pdf", action="store_true",
+                   help="also write OUT.vector.pdf: ink as closed outlines and paper rules as lines (not with --photo)")
+    w.add_argument("--title", default="Handwritten notes", help="PDF title")
+    w.add_argument("--author", default="", help="PDF author")
+    w.add_argument("--reproducible-pdf", action="store_true",
+                   help="fixed creation time and ids in the PDFs, so the same page gives the same bytes")
     w.add_argument("--no-pdf", action="store_true")
     w.add_argument("--svg", action="store_true", help="also write a vector SVG")
     w.add_argument("--animate", action="store_true", help="also write an animated SVG")
@@ -140,6 +170,14 @@ def main(argv=None):
     s.add_argument("--name", default="my-hand")
     s.add_argument("--no-ocr", action="store_true", help="skip OCR-based upside-down detection")
     s.set_defaults(fn=cmd_style)
+    k = sub.add_parser("check", help="read a finished page back with OCR and compare it with its source text")
+    k.add_argument("page", help="page image (png or jpg), for example OUT.png from `ductus write`")
+    k.add_argument("--source", required=True, help="the text file the page was written from")
+    k.add_argument("--mode", default="plain", choices=["plain", "notes", "maths"])
+    k.add_argument("--max-cer", type=float, default=0.25, help="exit status 1 above this normalised CER (default 0.25)")
+    k.add_argument("--ocr", default="base", choices=["base", "small"])
+    k.add_argument("--show", action="store_true", help="print the text that was read")
+    k.set_defaults(fn=cmd_check)
     c = sub.add_parser("charset", help="trace your own capitals, digits and symbols from a photo of a character sheet")
     c.add_argument("photo", help="one sheet, rows: a-n / o-z / A-P / Q-Z / 0-9 / = + - x ÷ / ( ) %% . , : ; ? ! √ / ² \" '")
     c.add_argument("--style", required=True, help="style folder (from `ductus style`) to save glyphs.json into")

@@ -133,7 +133,8 @@ class Reader:
         per crop) stops a read early: a crop that reads as more tokens than its target has
         characters fails anyway, and garbage reads otherwise run to 64 tokens."""
         if isinstance(max_tokens, (list, tuple)) and len(grays) <= self.batch:
-            max_tokens = max(max_tokens) if max_tokens else None
+            vals = [m for m in max_tokens if m is not None]
+            max_tokens = max(vals) if len(vals) == len(max_tokens) and vals else None
         if len(grays) > self.batch:
             mt = max_tokens if isinstance(max_tokens, (list, tuple)) else [max_tokens] * len(grays)
             parts = [self.read(grays[i:i + self.batch], with_conf, mt[i:i + self.batch])
